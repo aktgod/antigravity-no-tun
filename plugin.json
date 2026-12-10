@@ -1,0 +1,11 @@
+{
+  "name": "antigravity-no-tun",
+  "displayName": "Antigravity No-TUN",
+  "version": "1.0.0",
+  "description": "Zero-intrusion No-TUN proxy launcher for Antigravity on Windows. Generates a silent VBS launcher and desktop shortcut without patching app.asar or adding startup entries.",
+  "suggestedPrompts": [
+    "帮我生成或更新 Antigravity 免 TUN 启动器",
+    "检测当前免 TUN 本地代理和 Google 连通性",
+    "查看或清理 Antigravity 免 TUN 启动器"
+  ]
+}
