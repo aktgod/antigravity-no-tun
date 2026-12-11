@@ -36,25 +36,29 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\co
 ```
 
 ### 3. Check Current Status
-Shows saved config, launcher/shortcut existence, detected Antigravity executable, and current Windows System Proxy.
+Shows saved config, launcher/shortcut existence, detected Antigravity executable, current Windows System Proxy, and standard shortcut patch/backup state.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\plugins\antigravity-no-tun\scripts\no-tun.ps1" -Action status
 ```
 
 ### 4. Optionally Patch / Restore Standard Shortcuts
-To make the regular Desktop and Start Menu `Antigravity.lnk` shortcuts also launch via the No-TUN VBS (with automatic backup for clean rollback):
+Makes the regular Desktop and Start Menu `Antigravity.lnk` shortcuts launch via the No-TUN VBS using a transactional **backup -> verify -> modify** flow (atomic binary `.lnk` backup + SHA-256 + v2 JSON manifest, preserving original arguments, working directory, icon, description, window style, and hotkey). Supports idempotent re-runs, ownership checks, manual-edit conflict detection, and legacy v1 backup compatibility:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\plugins\antigravity-no-tun\scripts\no-tun.ps1" -Action patch-shortcuts
 powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\plugins\antigravity-no-tun\scripts\no-tun.ps1" -Action restore-shortcuts
+# Add -Force only if you explicitly want to overwrite a manually modified shortcut
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\plugins\antigravity-no-tun\scripts\no-tun.ps1" -Action restore-shortcuts -Force
 ```
 
-### 5. Remove Launcher & Shortcut
-Deletes the generated `.vbs`, config directory, and desktop shortcut cleanly.
+### 5. Remove Launcher & Shortcut (Auto-Restore + Fail-Safe)
+Automatically restores any patched standard shortcuts and verifies the restore **before** deleting the `.vbs` launcher, config, and standalone `Antigravity (No-TUN).lnk` (ownership-checked). If restoration fails, backup is corrupt, or a shortcut still pointing to the VBS has conflicting manual edits, `remove` aborts and preserves the VBS launcher and backups so original shortcuts never break:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\plugins\antigravity-no-tun\scripts\no-tun.ps1" -Action remove
+# Add -Force to override manual-edit conflicts during uninstall
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\plugins\antigravity-no-tun\scripts\no-tun.ps1" -Action remove -Force
 ```
 
 ## Usage Reminder for the User

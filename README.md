@@ -42,13 +42,22 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\no-tun.ps1" -Acti
 # 3. 查看当前配置与状态
 powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\no-tun.ps1" -Action status
 
-# 4. （可选）接管常规桌面/开始菜单快捷方式，并支持随时无损还原
+# 4. （可选）接管常规桌面/开始菜单快捷方式（先备份原始 .lnk 二进制与元数据并校验，再修改），支持随时无损还原
 powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\no-tun.ps1" -Action patch-shortcuts
 powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\no-tun.ps1" -Action restore-shortcuts
 
-# 5. 一键卸载/清理启动器和桌面快捷方式
+# 5. 一键卸载/清理（自动先恢复被接管的原版快捷方式并校验，全部通过后再删除启动器与独立快捷方式）
 powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\no-tun.ps1" -Action remove
+# 如存在手动修改冲突且确认强制还原/清理，可追加 -Force
+powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\no-tun.ps1" -Action remove -Force
 ```
+
+## 快捷方式生命周期与安全保护
+
+- **事务式接管（先备份、验证、再修改）**：`patch-shortcuts` 在修改任何原版快捷方式前，先对原始 `.lnk` 文件执行原子二进制备份（`%LOCALAPPDATA%\AntigravityNoTun\shortcut-backups\<hash>.lnk`）并计算 SHA-256，同时原子写入 v2 备份清单 `shortcuts-backup.json`（含完整原始属性与接管指纹）并回读校验；接管时完整保留原快捷方式的非重复启动参数、工作目录、图标、描述、窗口样式与快捷键。
+- **归属校验与幂等性**：仅接管指向 `Antigravity.exe` 或本工具 VBS 的快捷方式，跳过其他程序/脚本；重复执行 `patch-shortcuts` / `restore-shortcuts` / `remove` 均幂等，绝不覆盖最初的原始备份。
+- **卸载自动恢复与失败保护**：执行 `-Action remove` 时会自动先恢复所有被接管的原版快捷方式并逐项校验（优先按 SHA-256 校验通过的原始 `.lnk` 二进制无损还原，缺失或校验异常时自动降级到 JSON 元数据还原，兼容旧版 v1 备份）。若恢复失败、备份损坏、或检测到指向 VBS 的手动修改冲突且未传 `-Force`，将**拒绝删除 VBS 启动器与备份文件**，防止原版快捷方式失效。
+- **用户修改冲突保护**：若接管后原版快捷方式被用户或官方安装器改成了其他目标，`restore-shortcuts` / `remove` 默认不会覆盖外部修改（如需强制按备份覆盖可加 `-Force`）；删除独立桌面快捷方式 `Antigravity (No-TUN).lnk` 前也会校验其仍指向本工具 VBS。
 
 ## 作为 Antigravity 插件安装
 
