@@ -2,13 +2,17 @@
 
 一个**零改盘、零后台驻留、零 UI 冲突**的 Antigravity Windows 免 TUN 启动插件与脚本工具。
 
-## 为什么需要它？
+## 为什么需要它？（以及 Antigravity 2.40+ 适用说明）
 
-Antigravity 2.x（Desktop / Hub）采用 **Electron 前端 + Go 语言服务后端（`language_server.exe`）** 双进程架构：
-- Electron 前端支持读取 Windows 系统代理或 PAC 脚本；
-- 但 Go 后端 `language_server.exe` 在 Windows 原生环境下**不读取 Windows 系统代理和 PAC**，仅识别 `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` 进程级环境变量。
+> **版本提示**：**Antigravity `2.40.0+`** 已在 Windows 上原生支持读取**标准 Windows 系统代理**（`ProxyEnable=1`，非 PAC）。如果你已升级到 `2.40.0+` 且代理软件开启了标准系统代理，直接双击官方原版图标即可免 TUN 使用，无需额外启动器。
 
-在不希望开启全局 TUN 虚拟网卡、也不希望配置系统级全局代理环境变量污染其他软件的场景下，本工具通过**进程级无黑窗 `.vbs` 启动器**，仅对 Antigravity 进程树精准注入代理与启动参数。
+本工具仍适用于以下场景（或作为零侵入备用方案）：
+- **不想开启 Windows 全局系统代理 / TUN**，只希望 Antigravity 单个进程树走本地代理，避免污染其他软件；
+- 代理客户端仅开启 **PAC 模式**（未设置 `ProxyEnable=1`）；
+- 运行 **Antigravity `2.3x` 或更早版本**（其 Go 语言服务后端 `language_server.exe` 在 Windows 原生环境下不读取系统代理，仅识别进程级 `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY`）；
+- 需要显式指定独立代理端口，或在启动时稳定透传 `--remote-debugging-port=0` 等自定义参数。
+
+本工具通过**进程级无黑窗 `.vbs` 启动器**，仅对 Antigravity 进程树精准注入代理与启动参数。
 
 ## 设计红线（对比重型改盘 / DLL 劫持插件）
 
@@ -67,7 +71,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\no-tun.ps1" -Acti
 %USERPROFILE%\.gemini\config\plugins\antigravity-no-tun\
 ```
 
-## 与多账号管理器联动（可选）
+## 与多账号管理器配合（可选）
 
-如果你需要多账号切换（缓解 5h 限流）并希望切号自动重启 Antigravity 时也自动走本工具的免 TUN 配置，可配合定制分支使用：
-- [aktgod/Antigravity-Manager (`notun` 分支)](https://github.com/aktgod/Antigravity-Manager/tree/notun)：切号重启时自动读取本工具生成的 `%LOCALAPPDATA%\AntigravityNoTun\config.json`，无缝注入全套免 TUN 代理变量、Chromium 参数与 `--remote-debugging-port=0`。
+如果需要多账号切换（缓解 5h 限流），在 Antigravity `2.40.0+` + Windows 标准系统代理环境下，可直接使用官方上游 [lbjlaq/Antigravity-Manager](https://github.com/lbjlaq/Antigravity-Manager)（`am-v0.0.15+`），无需维护第三方定制分支。
